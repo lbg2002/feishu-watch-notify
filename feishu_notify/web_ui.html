@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>飞书手表通知助手</title>
+  <style>
+    :root {
+      --bg: #f6f5f4;
+      --surface: #ffffff;
+      --surface-2: #f0efed;
+      --border: #deddda;
+      --text: #241f31;
+      --text-muted: #5e5c64;
+      --accent: #3584e4;
+      --accent-hover: #1c71d8;
+      --success: #2ec27e;
+      --success-bg: rgba(46, 194, 126, 0.14);
+      --warning: #e5a50a;
+      --warning-bg: rgba(229, 165, 10, 0.14);
+      --danger: #e01b24;
+      --danger-bg: rgba(224, 27, 36, 0.12);
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+      --radius: 12px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1e1e1e;
+        --surface: #2c2c2c;
+        --surface-2: #363636;
+        --border: #424242;
+        --text: #f6f5f4;
+        --text-muted: #a6a4ab;
+        --accent: #62a0ea;
+        --accent-hover: #3584e4;
+        --success: #57e389;
+        --success-bg: rgba(87, 227, 137, 0.15);
+        --warning: #f8e45c;
+        --warning-bg: rgba(248, 228, 92, 0.15);
+        --danger: #f66151;
+        --danger-bg: rgba(246, 97, 81, 0.16);
+        --shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      }
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Cantarell", "Noto Sans CJK SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3584e4, #2ec27e);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+
+    .badge.ok { background: var(--success-bg); color: var(--success); }
+    .badge.off { background: var(--danger-bg); color: var(--danger); }
+    .badge.warn { background: var(--warning-bg); color: var(--warning); }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      gap: 10px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15.5px;
+      font-weight: 700;
+    }
+
+    .card-subtitle {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Form Controls */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .field:last-child { margin-bottom: 0; }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    input[type="time"],
+    select {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    /* Row with switch */
+    .row-switch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .row-switch:last-child { border-bottom: none; padding-bottom: 0; }
+    .row-switch:first-child { padding-top: 0; }
+
+    /* GNOME-style Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .switch input { opacity: 0; width: 0; height: 0; }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background: var(--border);
+      border-radius: 999px;
+      transition: 0.2s;
+    }
+
+    .slider:before {
+      content: "";
+      position: absolute;
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.2s;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider:before { transform: translateX(20px); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    .btn:hover { filter: brightness(0.95); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: var(--accent-hover); filter: none; }
+
+    .btn-danger {
+      background: var(--danger-bg);
+      border-color: transparent;
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 4px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Tag Editor */
+    .tag-box {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 8px;
+      min-height: 44px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      align-items: center;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .tag button {
+      border: none;
+      background: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 0;
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .tag button:hover { color: var(--danger); }
+
+    .tag-input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .preset-chip {
+      font-size: 11.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* History Table */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    .history-main { flex: 1; min-width: 220px; }
+    .history-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .app-pill {
+      font-weight: 700;
+      font-size: 12px;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .time-text { font-size: 11.5px; color: var(--text-muted); }
+    .history-summary { font-weight: 600; word-break: break-word; }
+    .history-body { font-size: 12.5px; color: var(--text-muted); word-break: break-word; margin-top: 2px; }
+    .history-reason { font-size: 11.5px; color: var(--text-muted); margin-top: 4px; }
+
+    /* Save Sticky Footer */
+    .footer-bar {
+      position: sticky;
+      bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 18px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.14);
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 9999;
+      padding: 10px 16px;
+      border-radius: 10px;
+      background: #241f31;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      transform: translateY(-10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+    }
+
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.error { background: #c01c28; }
+    #toast.success { background: #26a269; }
+  </style>
+</head>
+<body>
+  <div id="toast"></div>
+
+  <div class="container">
+    <!-- Top Header & Service Controls -->
+    <div class="header">
+      <div class="brand">
+        <div class="brand-icon">⌚</div>
+        <div>
+          <h1>飞书手表通知助手</h1>
+          <p>GNOME 桌面通知 → 飞书机器人 → 华为 GT4 手表提醒</p>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <span id="svcBadge" class="badge off"><span class="dot"></span>检测中...</span>
+        <button class="btn btn-sm" id="btnStart" onclick="ctlService('start')">启动</button>
+        <button class="btn btn-sm" id="btnStop" onclick="ctlService('stop')">停止</button>
+        <button class="btn btn-sm" id="btnRestart" onclick="ctlService('restart')">重启</button>
+      </div>
+    </div>
+
+    <!-- System & Autostart -->
+    <div class="card">
+      <div class="row-switch">
+        <div>
+          <label>启用通知转发总开关</label>
+          <div class="hint">关闭后后台仍可记录最近通知（方便查看应用名），但不会推送到飞书</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="enabled" />
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="row-switch">
+        <div>
+          <label>开机自动启动后台监听（systemd 用户服务）</label>
+          <div class="hint" id="autostartHint">登录 GNOME 桌面后自动在后台运行</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="autostartToggle" onchange="toggleAutostart(this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Feishu Webhook Config -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">1. 飞书自定义机器人配置</h2>
+          <div class="card-subtitle">在飞书群 → 群设置 → 群机器人 → 添加自定义机器人获取 Webhook 地址</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="webhook_url">飞书 Webhook URL</label>
+        <input type="text" id="webhook_url" placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/xxxxxxxx-xxxx-..." />
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="secret">签名校验密钥（可选）</label>
+          <input type="password" id="secret" placeholder="如果飞书机器人未开启签名校验，留空即可" />
+        </div>
+        <div class="field">
+          <label for="message_prefix">手表消息前缀</label>
+          <input type="text" id="message_prefix" placeholder="⌚ [电脑通知]" />
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top: 10px;">
+        <button class="btn btn-primary" onclick="testFeishu()">🚀 发送飞书测试消息</button>
+        <button class="btn" onclick="testLocalNotification()">🔔 模拟本地桌面通知（全链路测试）</button>
+      </div>
+    </div>
+
+    <!-- Filter Rules -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">2. 通知过滤规则（定义接收哪些应用）</h2>
+          <div class="card-subtitle">支持大小写不敏感的部分匹配；不确定应用名时，可直接看下方“最近捕获的通知”一键添加</div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="filter_mode">过滤模式</label>
+        <select id="filter_mode">
+          <option value="whitelist_or">白名单模式（推荐）：命中「应用白名单」或「关键词」任意一项即推送</option>
+          <option value="whitelist_and">严格模式：必须同时命中「应用白名单」和「关键词」（适合只关注 Chrome 里的 ChatGPT）</option>
+          <option value="blacklist">全量模式：转发所有桌面通知（仅排除黑名单应用）</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>应用白名单</label>
+        <div id="whitelistBox" class="tag-box"></div>
+        <div class="tag-input-row">
+          <input type="text" id="whitelistInput" placeholder="输入应用名后回车，例如 Antigravity、Google Chrome、zcode" onkeydown="if(event.key==='Enter'){addTag('app_whitelist','whitelistInput');}" />
+          <button class="btn" onclick="addTag('app_whitelist','whitelistInput')">添加</button>
+        </div>
+        <div class="presets">
+          <span class="hint">快捷添加：</span>
+          <button class="preset-chip" onclick="quickAdd('app_whitelist','Antigravity')">+ Antigravity</button>
+          <button class="preset-chip" onclick="quickAdd('app_whitelist','Google Chrome')">+ Google Chrome</button>
+          <button class="preset-chip" onclick="quickAdd('app_whitelist','Chromium')">+ Chromium</button>
+          <button class="preset-chip" onclick="quickAdd('app_whitelist','Firefox')">+ Firefox</button>
+          <button class="preset-chip" onclick="quickAdd('app_whitelist','Code')">+ VS Code</button>
+          <button class="preset-chip" onclick="quickAdd('app_whitelist','Cursor')">+ Cursor</button>
+          <button class="preset-chip" onclick="quickAdd('app_whitelist','zcode')">+ zcode</button>
+          <button class="preset-chip" onclick="quickAdd('app_whitelist','Ptyxis')">+ GNOME 终端 (Ptyxis)</button>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top: 14px;">
+        <label>标题 / 正文关键词</label>
+        <div id="keywordsBox" class="tag-box"></div>
+        <div class="tag-input-row">
+          <input type="text" id="keywordsInput" placeholder="输入关键词后回车，例如 ChatGPT、完成、waiting" onkeydown="if(event.key==='Enter'){addTag('keywords','keywordsInput');}" />
+          <button class="btn" onclick="addTag('keywords','keywordsInput')">添加</button>
+        </div>
+      </div>
+
+      <div class="field" style="margin-top: 14px;">
+        <label>应用黑名单（始终忽略，默认屏蔽飞书防止循环推送）</label>
+        <div id="blacklistBox" class="tag-box"></div>
+        <div class="tag-input-row">
+          <input type="text" id="blacklistInput" placeholder="输入要屏蔽的应用名，例如 Spotify、飞书" onkeydown="if(event.key==='Enter'){addTag('app_blacklist','blacklistInput');}" />
+          <button class="btn" onclick="addTag('app_blacklist','blacklistInput')">添加</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Smart Anti-disturb -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">3. 智能防打扰（GNOME 原生支持）</h2>
+          <div class="card-subtitle">避免人在电脑前办公时手表也频繁震动</div>
+        </div>
+      </div>
+
+      <div class="row-switch">
+        <div>
+          <label>仅在离开电脑（键鼠空闲）时推送</label>
+          <div class="hint">调用 GNOME Mutter IdleMonitor 检测空闲时长（原生支持 Wayland）</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="idle_only" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="grid-2" style="margin-top: 12px;">
+        <div class="field">
+          <label for="idle_seconds">空闲判定阈值（秒）</label>
+          <input type="number" id="idle_seconds" min="1" max="3600" value="30" />
+        </div>
+        <div class="field">
+          <label for="dedup_seconds">相同通知去重冷却（秒）</label>
+          <input type="number" id="dedup_seconds" min="0" max="600" value="10" />
+        </div>
+      </div>
+
+      <div class="row-switch" style="margin-top: 6px;">
+        <div>
+          <label>启用夜间勿扰时段</label>
+          <div class="hint">在指定时间段内暂停推送手表</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="quiet_hours_enabled" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="grid-2" style="margin-top: 10px;">
+        <div class="field">
+          <label for="quiet_start">勿扰开始时间</label>
+          <input type="time" id="quiet_start" value="23:00" />
+        </div>
+        <div class="field">
+          <label for="quiet_end">勿扰结束时间</label>
+          <input type="time" id="quiet_end" value="08:00" />
+        </div>
+      </div>
+
+      <div class="row-switch" style="margin-top: 6px;">
+        <div>
+          <label>推送中包含通知正文内容</label>
+          <div class="hint">关闭后只推送应用名和标题，保护隐私且更适合手表小屏</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="include_body" />
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Live Captured History -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">4. 最近捕获的桌面通知（实时刷新）</h2>
+          <div class="card-subtitle">让 Antigravity / ChatGPT / zcode 发一次通知，即可在这里看到它的真实应用名并一键加入白名单</div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-sm" onclick="refreshHistory()">刷新</button>
+          <button class="btn btn-sm btn-danger" onclick="clearHistory()">清空记录</button>
+        </div>
+      </div>
+
+      <div id="historyList" class="history-list">
+        <div class="hint">暂无捕获记录，请先确保后台服务处于“运行中”。</div>
+      </div>
+    </div>
+
+    <!-- Sticky Save Bar -->
+    <div class="footer-bar">
+      <span class="hint">保存后后台服务会自动热加载，无需手动重启</span>
+      <button class="btn btn-primary" onclick="saveConfig()">💾 保存配置</button>
+    </div>
+  </div>
+
+  <script>
+    let state = {
+      app_whitelist: [],
+      app_blacklist: [],
+      keywords: [],
+    };
+
+    function showToast(msg, type = "info") {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "show " + type;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.className = ""; }, 3000);
+    }
+
+    async function api(path, method = "GET", body = null) {
+      const opts = { method, headers: { "Content-Type": "application/json" } };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const res = await fetch(path, opts);
+      return await res.json();
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderTags(key, boxId) {
+      const box = document.getElementById(boxId);
+      const list = state[key] || [];
+      if (!list.length) {
+        box.innerHTML = '<span class="hint">（空）</span>';
+        return;
+      }
+      box.innerHTML = list.map((item, idx) => `
+        <span class="tag">
+          ${escapeHtml(item)}
+          <button title="移除" onclick="removeTag('${key}', ${idx})">×</button>
+        </span>
+      `).join("");
+    }
+
+    function renderAllTags() {
+      renderTags("app_whitelist", "whitelistBox");
+      renderTags("keywords", "keywordsBox");
+      renderTags("app_blacklist", "blacklistBox");
+    }
+
+    function addTag(key, inputId) {
+      const input = document.getElementById(inputId);
+      const val = input.value.trim();
+      if (!val) return;
+      if (!state[key].includes(val)) {
+        state[key].push(val);
+        renderAllTags();
+      }
+      input.value = "";
+    }
+
+    function quickAdd(key, val) {
+      if (!val) return;
+      if (!state[key].includes(val)) {
+        state[key].push(val);
+        renderAllTags();
+        showToast(`已添加「${val}」，请记得点击右下角保存`, "success");
+      } else {
+        showToast(`「${val}」已在列表中`);
+      }
+    }
+
+    function removeTag(key, idx) {
+      state[key].splice(idx, 1);
+      renderAllTags();
+    }
+
+    async function loadConfig() {
+      const cfg = await api("/api/config");
+      document.getElementById("enabled").checked = !!cfg.enabled;
+      document.getElementById("webhook_url").value = cfg.webhook_url || "";
+      document.getElementById("secret").value = cfg.secret || "";
+      document.getElementById("message_prefix").value = cfg.message_prefix || "⌚ [电脑通知]";
+      document.getElementById("filter_mode").value = cfg.filter_mode || "whitelist_or";
+      document.getElementById("idle_only").checked = !!cfg.idle_only;
+      document.getElementById("idle_seconds").value = cfg.idle_seconds ?? 30;
+      document.getElementById("dedup_seconds").value = cfg.dedup_seconds ?? 10;
+      document.getElementById("quiet_hours_enabled").checked = !!cfg.quiet_hours_enabled;
+      document.getElementById("quiet_start").value = cfg.quiet_start || "23:00";
+      document.getElementById("quiet_end").value = cfg.quiet_end || "08:00";
+      document.getElementById("include_body").checked = cfg.include_body !== false;
+
+      state.app_whitelist = Array.isArray(cfg.app_whitelist) ? [...cfg.app_whitelist] : [];
+      state.app_blacklist = Array.isArray(cfg.app_blacklist) ? [...cfg.app_blacklist] : [];
+      state.keywords = Array.isArray(cfg.keywords) ? [...cfg.keywords] : [];
+      renderAllTags();
+    }
+
+    function collectConfig() {
+      return {
+        enabled: document.getElementById("enabled").checked,
+        webhook_url: document.getElementById("webhook_url").value.trim(),
+        secret: document.getElementById("secret").value.trim(),
+        message_prefix: document.getElementById("message_prefix").value,
+        filter_mode: document.getElementById("filter_mode").value,
+        app_whitelist: state.app_whitelist,
+        app_blacklist: state.app_blacklist,
+        keywords: state.keywords,
+        idle_only: document.getElementById("idle_only").checked,
+        idle_seconds: parseInt(document.getElementById("idle_seconds").value || "30", 10),
+        dedup_seconds: parseInt(document.getElementById("dedup_seconds").value || "10", 10),
+        quiet_hours_enabled: document.getElementById("quiet_hours_enabled").checked,
+        quiet_start: document.getElementById("quiet_start").value || "23:00",
+        quiet_end: document.getElementById("quiet_end").value || "08:00",
+        include_body: document.getElementById("include_body").checked,
+      };
+    }
+
+    async function saveConfig() {
+      const res = await api("/api/config", "POST", collectConfig());
+      if (res.ok) {
+        showToast("配置已保存并自动生效", "success");
+      } else {
+        showToast(res.message || "保存失败", "error");
+      }
+    }
+
+    async function testFeishu() {
+      const cfg = collectConfig();
+      const res = await api("/api/test-feishu", "POST", {
+        webhook_url: cfg.webhook_url,
+        secret: cfg.secret,
+        message_prefix: cfg.message_prefix,
+      });
+      showToast(res.message, res.ok ? "success" : "error");
+    }
+
+    async function testLocalNotification() {
+      await saveConfig();
+      const res = await api("/api/test-local", "POST", {});
+      showToast(res.message, res.ok ? "success" : "error");
+      setTimeout(refreshHistory, 800);
+    }
+
+    async function refreshStatus() {
+      const st = await api("/api/service/status");
+      const badge = document.getElementById("svcBadge");
+      const autostart = document.getElementById("autostartToggle");
+      const hint = document.getElementById("autostartHint");
+
+      if (!st.systemd_available) {
+        badge.className = "badge warn";
+        badge.innerHTML = '<span class="dot"></span>未检测到 systemd 用户会话';
+        autostart.disabled = true;
+        hint.textContent = "请在完整的 GNOME 桌面会话中运行 install.sh 后使用服务控制";
+        return;
+      }
+
+      autostart.disabled = false;
+      autostart.checked = !!st.autostart;
+      if (st.running) {
+        badge.className = "badge ok";
+        badge.innerHTML = '<span class="dot"></span>后台监听运行中';
+      } else {
+        badge.className = "badge off";
+        badge.innerHTML = `<span class="dot"></span>后台已停止 (${escapeHtml(st.state)})`;
+      }
+    }
+
+    async function ctlService(action) {
+      const res = await api("/api/service/control", "POST", { action });
+      showToast(res.message, res.ok ? "success" : "error");
+      await refreshStatus();
+    }
+
+    async function toggleAutostart(checked) {
+      const action = checked ? "enable" : "disable";
+      const res = await api("/api/service/control", "POST", { action });
+      showToast(checked ? "已开启开机自启" : "已关闭开机自启", res.ok ? "success" : "error");
+      await refreshStatus();
+    }
+
+    function statusBadgeHtml(status) {
+      const map = {
+        sent: ["ok", "已推送"],
+        filtered: ["warn", "已过滤"],
+        idle_skipped: ["warn", "活跃跳过"],
+        quiet_skipped: ["warn", "勿扰跳过"],
+        dedup_skipped: ["warn", "重复跳过"],
+        error: ["off", "推送失败"],
+      };
+      const [cls, label] = map[status] || ["warn", status];
+      return `<span class="badge ${cls}" style="padding:2px 8px;font-size:11.5px;">${label}</span>`;
+    }
+
+    async function refreshHistory() {
+      const list = await api("/api/history");
+      const box = document.getElementById("historyList");
+      if (!Array.isArray(list) || list.length === 0) {
+        box.innerHTML = '<div class="hint">暂无捕获记录，请确保后台服务处于“运行中”，或点击上方“模拟本地桌面通知”。</div>';
+        return;
+      }
+      box.innerHTML = list.map(item => {
+        const dt = new Date((item.timestamp || 0) * 1000);
+        const timeStr = isNaN(dt.getTime()) ? "" : dt.toLocaleTimeString();
+        const app = item.app_name || "未知应用";
+        const safeAppJs = JSON.stringify(app);
+        return `
+          <div class="history-item">
+            <div class="history-main">
+              <div class="history-meta">
+                <span class="app-pill">${escapeHtml(app)}</span>
+                ${statusBadgeHtml(item.status)}
+                <span class="time-text">${escapeHtml(timeStr)}</span>
+              </div>
+              <div class="history-summary">${escapeHtml(item.summary || "(无标题)")}</div>
+              ${item.body ? `<div class="history-body">${escapeHtml(item.body)}</div>` : ""}
+              ${item.reason ? `<div class="history-reason">原因：${escapeHtml(item.reason)}</div>` : ""}
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-sm" onclick='quickAdd("app_whitelist", ${safeAppJs})'>+ 白名单</button>
+              <button class="btn btn-sm" onclick='quickAdd("app_blacklist", ${safeAppJs})'>+ 黑名单</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function clearHistory() {
+      await api("/api/history", "DELETE");
+      showToast("通知记录已清空", "success");
+      refreshHistory();
+    }
+
+    // Init
+    loadConfig();
+    refreshStatus();
+    refreshHistory();
+    setInterval(refreshHistory, 3000);
+    setInterval(refreshStatus, 5000);
+  </script>
+</body>
+</html>
